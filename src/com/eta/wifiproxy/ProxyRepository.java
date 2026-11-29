@@ -10,12 +10,17 @@ final class ProxyRepository {
     };
     private static final String[] PREF_KEYS = {"saved_host", "saved_port", "saved_exclusion", "saved_pac", "saved_http_proxy"};
     private final SharedPreferences preferences;
-    private final RootCommandRunner root = new RootCommandRunner();
+    private final RootCommandRunner root;
 
-    ProxyRepository(SharedPreferences preferences) { this.preferences = preferences; }
+    ProxyRepository(SharedPreferences preferences) { this(preferences, new RootCommandRunner()); }
+
+    ProxyRepository(SharedPreferences preferences, RootCommandRunner root) {
+        this.preferences = preferences;
+        this.root = root;
+    }
 
     ProxyState read() throws Exception {
-        RootCommandRunner.Result result = root.run(readScript());
+        RootCommandRunner.Result result = root.runSnapshot(readScript());
         if (!result.success) throw commandError("读取系统代理状态失败", result);
         return ProxyState.parse(result.output);
     }
@@ -154,8 +159,8 @@ final class ProxyRepository {
     private static String readScript() {
         StringBuilder script = new StringBuilder();
         for (String key : KEYS) {
-            if (script.length() > 0) script.append("; ");
-            script.append("v=$(settings get global ").append(key).append(" 2>/dev/null); printf '%s\\n' \"$v\"");
+            if (script.length() > 0) script.append(" && ");
+            script.append("settings get global ").append(key).append(" 2>/dev/null");
         }
         return script.toString();
     }

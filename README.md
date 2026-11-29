@@ -2,7 +2,7 @@
 
 <img src="docs/icon.png" alt="WiFiProxyToggle 图标" width="96" height="96">
 
-一个在已 Root 的 Android 设备上切换手动 HTTP 代理的小工具。源码版本 **2.1**（`versionCode=3`，包名 `com.eta.wifiproxy`）；最低 Android 13 / API 33，目标 API 35。构建和单元测试均不需要手机或 Root。
+一个在已 Root 的 Android 设备上切换手动 HTTP 代理的小工具。源码版本 **2.1.1**（`versionCode=4`，包名 `com.eta.wifiproxy`）；最低 Android 13 / API 33，目标 API 35。构建和单元测试均不需要手机或 Root。
 
 ## 使用与适用范围
 
@@ -16,7 +16,7 @@
 
 1. 在已 Root 的 Android 13 或更新的设备上安装签名 APK，首次操作时在 Root 管理器中确认授权。
 2. 只想改目前使用的无线网络，就选「仅当前 Wi-Fi」；想改整台设备，就选「系统全局」。输入自己的代理地址和端口，点「开启代理」。
-3. 在同一作用范围点「关闭并恢复」。如果全局代理开启后又由别的工具改过，2.1 仍会尝试恢复最初快照，请先核对设置。
+3. 在同一作用范围点「关闭并恢复」。如果全局代理开启后又由别的工具改过，应用仍会尝试恢复最初快照，请先核对设置。
 
 更多变更见 [更新记录](CHANGELOG.md)，提交问题或补丁前请阅读 [贡献指南](CONTRIBUTING.md)。
 
@@ -28,9 +28,9 @@
 sh tools/test.sh
 ```
 
-脚本仅编译四个纯 Java 模型和两组测试，使用临时目录并在退出时清理；不访问 Android 服务，不修改代理，也不要求 Android SDK。测试涉及主机/端口校验、全局代理状态解析、单网络代理编解码及恢复计划。
+测试在临时目录中运行，退出时自动清理，不使用手机或 Android SDK。全局状态读取测试用本地 `settings` 替身覆盖首尾空值、单项失败、行数不符和输出截断，验证读取失败时不写设置、不保存快照。
 
-2.1 的离线验证结果：`ProxyCoreTest` 17/17、`WifiScopeTest` 24/24。未签名构建及使用一次性签名库的构建均通过 APK 结构检查；签名包通过 apksig 验证。没有安装或启动 APK，这些结果不代表所有 ROM 的运行兼容性。
+2.1.1 的离线验证结果：`ProxyCoreTest` 17/17、`WifiScopeTest` 24/24、`SnapshotReadTest` 28/28。
 
 ## 构建 APK
 

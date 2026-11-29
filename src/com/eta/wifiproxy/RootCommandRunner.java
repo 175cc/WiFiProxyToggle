@@ -11,8 +11,26 @@ final class RootCommandRunner {
     private static final long TIMEOUT_SECONDS = 12;
     private static final int MAX_OUTPUT_BYTES = 16 * 1024;
 
+    interface Launcher { Process start(String command) throws IOException; }
+    private final Launcher launcher;
+
+    RootCommandRunner() {
+        this(command -> new ProcessBuilder("su", "-c", command).redirectErrorStream(true).start());
+    }
+
+    RootCommandRunner(Launcher launcher) { this.launcher = launcher; }
+
     Result run(String command) throws IOException, InterruptedException {
-        Process process = new ProcessBuilder("su", "-c", command).redirectErrorStream(true).start();
+        return run(command, false);
+    }
+
+    // Only the global snapshot uses LF-framed records. Keep the other callers' display output.
+    Result runSnapshot(String command) throws IOException, InterruptedException {
+        return run(command, true);
+    }
+
+    private Result run(String command, boolean snapshot) throws IOException, InterruptedException {
+        Process process = launcher.start(command);
         Collector collector = new Collector(process.getInputStream());
         Thread reader = new Thread(collector, "proxy-root-output");
         reader.setDaemon(true);
@@ -31,14 +49,22 @@ final class RootCommandRunner {
             process.waitFor(2, TimeUnit.SECONDS);
         }
         reader.join(2000);
-        String output = collector.text();
+        String output = snapshot ? "" : collector.text();
         if (!finished) {
             return new Result(false, -1, output, "Root 命令超时");
         }
-        if (collector.failure != null) {
-            return new Result(false, process.exitValue(), output, "读取 Root 输出失败：" + collector.failure.getMessage());
+        int exitCode = process.exitValue();
+        if (snapshot && reader.isAlive()) {
+            return new Result(false, exitCode, "", "系统状态输出未读完");
         }
-        return new Result(process.exitValue() == 0, process.exitValue(), output, "");
+        if (collector.failure != null) {
+            return new Result(false, exitCode, output, "读取 Root 输出失败：" + collector.failure.getMessage());
+        }
+        if (snapshot && collector.truncated) {
+            return new Result(false, exitCode, "", "系统状态输出已截断");
+        }
+        if (snapshot && exitCode == 0) output = collector.rawText();
+        return new Result(exitCode == 0, exitCode, output, "");
     }
 
     static final class Result {
@@ -77,8 +103,10 @@ final class RootCommandRunner {
             }
         }
 
+        String rawText() { return new String(bytes.toByteArray(), StandardCharsets.UTF_8); }
+
         String text() {
-            String result = new String(bytes.toByteArray(), StandardCharsets.UTF_8).trim();
+            String result = rawText().trim();
             return truncated ? result + "\n[输出已截断]" : result;
         }
     }

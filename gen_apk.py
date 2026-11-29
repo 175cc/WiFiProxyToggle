@@ -123,8 +123,8 @@ def build_manifest():
     body += namespace_chunk(0x0100)
     body += start_tag("manifest", [
         ("package", "com.eta.wifiproxy", False),
-        ("versionCode", 3, True),
-        ("versionName", "2.1", True),
+        ("versionCode", 4, True),
+        ("versionName", "2.1.1", True),
     ])
     body += start_tag("uses-sdk", [("minSdkVersion", 33, True), ("targetSdkVersion", 35, True)])
     body += end_tag("uses-sdk")

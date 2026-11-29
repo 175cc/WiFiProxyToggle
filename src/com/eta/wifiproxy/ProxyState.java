@@ -19,8 +19,12 @@ final class ProxyState {
     }
 
     static ProxyState parse(String output) {
-        String[] lines = (output == null ? "" : output.replace("\r", "")).split("\n", -1);
-        if (lines.length < 5) throw new IllegalArgumentException("系统状态返回不完整");
+        String frame = output == null ? "" : output.replace("\r\n", "\n");
+        if (!frame.endsWith("\n") || frame.indexOf('\r') >= 0)
+            throw new IllegalArgumentException("系统状态行边界无效");
+        // Drop one record terminator, not the empty fifth field immediately before it.
+        String[] lines = frame.substring(0, frame.length() - 1).split("\n", -1);
+        if (lines.length != 5) throw new IllegalArgumentException("系统状态应恰有五行");
         return new ProxyState(lines[0], lines[1], lines[2], lines[3], lines[4]);
     }
 
