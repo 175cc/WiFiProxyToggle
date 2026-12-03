@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
         int last = saved.getInt("selected_proxy_scope", saved.getBoolean("snapshot_active", false) ? GLOBAL : WIFI);
         scope = last == GLOBAL ? GLOBAL : WIFI;
         buildUi();
+        ProxyNotification.requestPermissionIfNeeded(this);
         attachAutosave();
         restoring = false;
     }
@@ -359,6 +360,12 @@ public class MainActivity extends Activity {
                     readReady = true; shownWifi = wifiResult;
                     if (mode == WIFI) setStatus("已核对　" + wifiResult.describe(), 0xff216b61, 0xffe3f3ef);
                     else showSystemState(globalResult);
+                    if (enabled) {
+                        String details = mode == WIFI ? "Wi-Fi「" + wifiResult.name + "」 · " + wifiResult.proxy.describe()
+                                : (!ProxyState.isBlank(globalResult.pacUrl) ? "PAC · " + globalResult.pacUrl
+                                : globalResult.host + ":" + globalResult.port + (ProxyState.isBlank(globalResult.exclusionList) ? "" : " · 排除：" + globalResult.exclusionList));
+                        ProxyNotification.update(MainActivity.this, mode == WIFI ? "当前 Wi-Fi" : "系统全局", details);
+                    } else ProxyNotification.remove(MainActivity.this);
                 }
                 updateControls();
             });

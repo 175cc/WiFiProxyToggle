@@ -12,8 +12,8 @@ TYPE_INT_BOOLEAN = 0x12
 NS = "http://schemas.android.com/apk/res/android"
 RES_ATTRS = sorted([
     ("label", 0x01010001, TYPE_STRING),
-    ("icon", 0x01010002, TYPE_REFERENCE),
     ("name", 0x01010003, TYPE_STRING),
+    ("icon", 0x01010002, TYPE_REFERENCE),
     ("exported", 0x01010010, TYPE_INT_BOOLEAN),
     ("minSdkVersion", 0x0101020c, TYPE_INT_DEC),
     ("versionCode", 0x0101021b, TYPE_INT_DEC),
@@ -123,9 +123,11 @@ def build_manifest():
     body += namespace_chunk(0x0100)
     body += start_tag("manifest", [
         ("package", "com.eta.wifiproxy", False),
-        ("versionCode", 4, True),
-        ("versionName", "2.1.1", True),
+        ("versionCode", 5, True),
+        ("versionName", "2.1.2", True),
     ])
+    body += start_tag("uses-permission", [("name", "android.permission.POST_NOTIFICATIONS", True)])
+    body += end_tag("uses-permission")
     body += start_tag("uses-sdk", [("minSdkVersion", 33, True), ("targetSdkVersion", 35, True)])
     body += end_tag("uses-sdk")
     body += start_tag("application", [
