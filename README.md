@@ -71,6 +71,10 @@ python3 tools/verify_apk.py build/WifiProxyToggle-unsigned.apk
 
 构建会运行单元测试，执行 D8，生成二进制清单与资源表，并检查 APK 内部结构和对齐。签名模式还会用 apksig 验证 APK。所有检查通过后才替换对应目标：`build/WifiProxyToggle.apk`（已签名）或 `build/WifiProxyToggle-unsigned.apk`（未签名，不可直接安装）。构建不安装或启动应用。
 
+### 不安装 SDK 的离线构建
+
+只需三个 JAR（Android 35 平台 `android.jar`、含 `com.android.tools.r8.D8` 的 D8/R8 JAR、含 `com.android.apksig.ApkSigner` 的 apksig JAR）、JDK 17+ 与 Python 3，不需要 SDK 平台目录、build-tools 可执行文件、AAPT 或 Gradle。把三个 JAR 放在任意目录，用 `ANDROID_JAR`、`R8_JAR`、`APKSIG_JAR` 指向它们即可；构建脚本不会下载任何依赖。三个文件的 SHA-256、依赖版本对可复现性的影响，以及发布包签名指纹见 [docs/build-deps.md](docs/build-deps.md)。
+
 ## 源码导览
 
 - `src/com/eta/wifiproxy/`：界面、输入与状态模型、全局/单 Wi-Fi 设置仓库、Wi-Fi 系统桥及 Root 命令封装。
