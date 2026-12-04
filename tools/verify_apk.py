@@ -56,7 +56,7 @@ def check_manifest(data):
                 value_data = struct.unpack_from('<I', data, ext + start + j * step + 16)[0]
                 key_name = strings[key] if key < len(strings) else ""
                 if tag == "uses-permission" and key_name == "name" and value_type == 0x03 and value_data < len(strings):
-                    permission_found = strings[value_data] == "android.permission.POST_NOTIFICATIONS"
+                    permission_found = permission_found or strings[value_data] == "android.permission.POST_NOTIFICATIONS"
                 if ns == 0xffffffff:
                     continue
                 if key >= len(ids) or ids[key] == 0:

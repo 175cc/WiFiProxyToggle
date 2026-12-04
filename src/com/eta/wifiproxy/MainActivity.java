@@ -3,6 +3,13 @@ package com.eta.wifiproxy;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.Intent;
+import android.net.Uri;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -30,6 +37,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** 两种 Root 代理范围共用同一个表单；切换选择不会修改网络。 */
 public class MainActivity extends Activity {
+    private static final String GITHUB_REPO = "https://github.com/175cc/WiFiProxyToggle";
+    private static final String CURRENT_VERSION = "2.1.3";
     private static final int COLOR_TEAL = Color.rgb(0, 150, 136);
     private static final int COLOR_BLUE = Color.rgb(3, 169, 244);
     private static final int[] PRESET_IDS = {200, 201, 202};
@@ -189,6 +198,19 @@ public class MainActivity extends Activity {
         refreshParams.topMargin = dp(6);
         body.addView(refreshButton, refreshParams);
         refreshButton.setOnClickListener(v -> { if (!busy) refreshSystemState(); });
+        TextView projectLink = label("项目地址：github.com/175cc/WiFiProxyToggle", 13, 0xff087f8c);
+        projectLink.setClickable(true);
+        projectLink.setOnClickListener(v -> openProject(GITHUB_REPO));
+        LinearLayout.LayoutParams projectParams = new LinearLayout.LayoutParams(-1, -2);
+        projectParams.topMargin = dp(16);
+        body.addView(projectLink, projectParams);
+
+        Button updateButton = actionButton("检查更新", 0xffedf1f0, 0xff216b61);
+        LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(-1, dp(44));
+        updateParams.topMargin = dp(8);
+        body.addView(updateButton, updateParams);
+        updateButton.setOnClickListener(v -> checkForUpdate(updateButton));
+
         notice = label("", 13, 0xff5c6262);
         notice.setLineSpacing(dp(2), 1f);
         LinearLayout.LayoutParams noticeParams = new LinearLayout.LayoutParams(-1, -2);
@@ -409,6 +431,61 @@ public class MainActivity extends Activity {
         GradientDrawable drawable = rounded(Color.WHITE, 12);
         drawable.setStroke(dp(1), 0xffdce7e5);
         return drawable;
+    }
+
+    private int compareVersions(String left, String right) {
+        String[] a = left.split("\\."), b = right.split("\\.");
+        for (int i = 0; i < Math.max(a.length, b.length); i++) {
+            int x = i < a.length ? Integer.parseInt(a[i]) : 0;
+            int y = i < b.length ? Integer.parseInt(b[i]) : 0;
+            if (x != y) return Integer.compare(x, y);
+        }
+        return 0;
+    }
+
+    private void openProject(String address) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address))); }
+        catch (Exception e) { status.setText("无法打开项目页面"); }
+    }
+
+    private void checkForUpdate(Button button) {
+        button.setEnabled(false);
+        button.setText("正在检查…");
+        worker.execute(() -> {
+            String result;
+            try {
+                HttpURLConnection connection = (HttpURLConnection) new URL("https://api.github.com/repos/175cc/WiFiProxyToggle/releases/latest").openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(8000);
+                connection.setRequestProperty("Accept", "application/vnd.github+json");
+                int code = connection.getResponseCode();
+                if (code != 200) throw new Exception("HTTP " + code);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream(), "UTF-8"));
+                StringBuilder json = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) json.append(line);
+                reader.close(); connection.disconnect();
+                JSONObject release = new JSONObject(json.toString());
+                String tag = release.optString("tag_name", "").replaceFirst("^[vV]", "");
+                String html = release.optString("html_url", GITHUB_REPO + "/releases/latest");
+                if (tag.isEmpty()) throw new Exception("版本信息缺失");
+                boolean newer = compareVersions(tag, CURRENT_VERSION) > 0;
+                result = newer ? "发现 GitHub 新版本 " + tag + "，点击查看发布页下载" : "当前已是最新版本（" + CURRENT_VERSION + "）";
+                final String releaseUrl = html;
+                final String message = result;
+                final String buttonText = newer ? "前往下载" : "项目地址";
+                mainHandler.post(() -> {
+                    button.setEnabled(true); button.setText("检查更新");
+                    android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(MainActivity.this)
+                            .setMessage(message).setPositiveButton(buttonText, (d, w) -> openProject(releaseUrl))
+                            .setNegativeButton("关闭", null).create();
+                    dialog.show();
+                });
+                return;
+            } catch (Exception e) { result = "检查失败：" + e.getMessage(); }
+            final String message = result;
+            mainHandler.post(() -> { button.setEnabled(true); button.setText("检查更新"); new android.app.AlertDialog.Builder(MainActivity.this).setMessage(message).setPositiveButton("关闭", null).show(); });
+        });
     }
 
     private TextView label(String value, int size, int color) {

@@ -123,10 +123,12 @@ def build_manifest():
     body += namespace_chunk(0x0100)
     body += start_tag("manifest", [
         ("package", "com.eta.wifiproxy", False),
-        ("versionCode", 5, True),
-        ("versionName", "2.1.2", True),
+        ("versionCode", 6, True),
+        ("versionName", "2.1.3", True),
     ])
     body += start_tag("uses-permission", [("name", "android.permission.POST_NOTIFICATIONS", True)])
+    body += end_tag("uses-permission")
+    body += start_tag("uses-permission", [("name", "android.permission.INTERNET", True)])
     body += end_tag("uses-permission")
     body += start_tag("uses-sdk", [("minSdkVersion", 33, True), ("targetSdkVersion", 35, True)])
     body += end_tag("uses-sdk")
